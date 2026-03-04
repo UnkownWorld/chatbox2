@@ -15,6 +15,15 @@ import localforage from 'localforage'
 import { parseTextFileLocally } from './web_platform_utils'
 import type { KnowledgeBaseController } from './knowledge-base/interface'
 
+const DEBUG_TAG = '[PlatformDebug]'
+function debugLog(step: string, message: string = '') {
+  console.log(`${DEBUG_TAG} ${step}: ${message}`)
+}
+
+debugLog('A1', 'platform/index.ts loading')
+debugLog('A2', `CHATBOX_BUILD_TARGET=${CHATBOX_BUILD_TARGET}`)
+debugLog('A3', `CHATBOX_BUILD_PLATFORM=${CHATBOX_BUILD_PLATFORM}`)
+
 // 移动端平台实现 - 使用 IndexedDB 存储（更可靠）
 class MobilePlatform extends IndexedDBStorage implements Platform {
   public type: 'mobile' = 'mobile'
@@ -23,8 +32,10 @@ class MobilePlatform extends IndexedDBStorage implements Platform {
 
   constructor() {
     super()
+    debugLog('M1', 'MobilePlatform constructor START')
     console.log('[MobilePlatform] Initializing with IndexedDB storage')
     webLogger.init().catch((e) => console.error('Failed to init web logger:', e))
+    debugLog('M2', 'MobilePlatform constructor END')
   }
 
   public async getVersion(): Promise<string> {
@@ -92,20 +103,24 @@ class MobilePlatform extends IndexedDBStorage implements Platform {
   }
 
   public async getConfig(): Promise<Config> {
+    debugLog('M3', 'getConfig() called')
     let value: Config = await this.getStoreValue('configs')
     if (value === undefined || value === null) {
       value = defaults.newConfigs()
       await this.setStoreValue('configs', value)
     }
+    debugLog('M4', 'getConfig() completed')
     return value
   }
   
   public async getSettings(): Promise<Settings> {
+    debugLog('M5', 'getSettings() called')
     let value: Settings = await this.getStoreValue('settings')
     if (value === undefined || value === null) {
       value = defaults.settings()
       await this.setStoreValue('settings', value)
     }
+    debugLog('M6', 'getSettings() completed')
     return value
   }
 
@@ -229,24 +244,36 @@ class MobilePlatform extends IndexedDBStorage implements Platform {
 }
 
 function initPlatform(): Platform {
+  debugLog('B1', 'initPlatform() called')
+  
   // 测试环境使用 TestPlatform
   if (process.env.NODE_ENV === 'test') {
+    debugLog('B2', 'Returning TestPlatform')
     return new TestPlatform()
   }
   
   // 移动端检测
   if (CHATBOX_BUILD_TARGET === 'mobile_app') {
+    debugLog('B3', 'Creating MobilePlatform for mobile_app target')
     console.log('[Platform] Creating MobilePlatform for mobile_app target')
-    return new MobilePlatform()
+    const platform = new MobilePlatform()
+    debugLog('B4', `MobilePlatform created, type=${platform.type}`)
+    return platform
   }
   
   // 桌面端检测
   if (typeof window !== 'undefined' && window.electronAPI) {
+    debugLog('B5', 'Returning DesktopPlatform')
     return new DesktopPlatform(window.electronAPI)
   }
   
   // Web端
+  debugLog('B6', 'Returning WebPlatform')
   return new WebPlatform()
 }
 
-export default initPlatform()
+debugLog('C1', 'Calling initPlatform()')
+const platformInstance = initPlatform()
+debugLog('C2', `Platform initialized, type=${platformInstance.type}`)
+
+export default platformInstance

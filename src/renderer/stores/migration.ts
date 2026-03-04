@@ -37,7 +37,46 @@ import { getSessionMeta } from './sessionHelpers'
 
 const log = getLogger('migration')
 
+// ========== 调试日志 ==========
+const DEBUG_TAG = '[MigrationDebug]'
+function debugLog(step: string, message: string = '') {
+  const fullMsg = `${DEBUG_TAG} STEP ${step}: ${message}`
+  console.log(fullMsg)
+  log.info(fullMsg)
+}
+function debugError(step: string, error: any) {
+  const fullMsg = `${DEBUG_TAG} ERROR STEP ${step}: ${error}`
+  console.error(fullMsg, error)
+  log.error(fullMsg, error)
+}
+
 export async function migrate() {
+  debugLog('MIG-1', 'migrate() START')
+  debugLog('MIG-2', `platform.type=${platform.type}`)
+  
+  try {
+    debugLog('MIG-3', 'Calling migrateStorage()...')
+    await migrateStorage()
+    debugLog('MIG-4', 'migrateStorage() COMPLETED')
+  } catch (e) {
+    debugError('MIG-4', e)
+  }
+  
+  debugLog('MIG-5', 'Calling migrateOnData()...')
+  await migrateOnData(
+    {
+      getData: storage.getItem.bind(storage),
+      setData: storage.setItemNow.bind(storage),
+      setAll: storage.setAll.bind(storage),
+      setBlob: storage.setBlob.bind(storage),
+    },
+    true
+  )
+  debugLog('MIG-6', 'migrateOnData() COMPLETED')
+  debugLog('MIG-7', 'migrate() END')
+}
+// OLD CODE REMOVED
+async function _old_migrate() {
   await migrateStorage()
   await migrateOnData(
     {
